@@ -211,20 +211,29 @@ x.pdLib+": "+cop(sub),
 ot?x.pdEnv+": "+x.pdCot:x.pdEnv+" ("+zp+" - "+city+"): "+cop(env),
 "TOTAL A PAGAR: "+cop(tot),extra?"":x.pdPay,"",
 "Comprador:","Nombre: "+v("pdnom"),"Correo: "+v("pdem"),"Teléfono: "+v("pdtel"),"Ciudad: "+(city||x.pdCot),"Dirección: "+v("pddir")].concat(extra?["",extra]:[]).join(sep);
-window.open("https://wa.me/573002502035?text="+encodeURIComponent(body),"_blank","noopener");m.textContent=extra?"Listo.":x.pdOk};
-let pago="";
-sb.onclick=()=>envio(pago);
+window.open("https://wa.me/573002502035?text="+encodeURIComponent(body),"_blank","noopener");m.textContent=extra?"Listo.":x.pdOk;return true};
+let pago="",tx0=null,cerrada=false;
+const KEY="pl_pedido",ids=["pdnom","pdem","pdtel","pddir"];
+const T3=(a,b,c)=>({es:a,en:b,pt:c})[L];
+const guardar=()=>{if(!$("pdnom")||cerrada)return;try{const o={f:{},city:sc.value,qty:qs.value,pago:pago,tx:tx0};ids.forEach(i=>{o.f[i]=$(i).value});localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}};
+const aprobado=()=>{pb.style.display="none";qs.disabled=true;sc.disabled=true;sb.textContent=T3("Confirmar pago","Confirm payment","Confirmar pagamento");m.textContent=T3("Pago aprobado. Revisa tus datos (puedes corregirlos) y toca \u00ABConfirmar pago\u00BB para cerrar tu compra.","Payment approved. Check your details (you can edit them) and tap \u00ABConfirm payment\u00BB to complete your purchase.","Pagamento aprovado. Revise seus dados (pode corrigi-los) e toque em \u00ABConfirmar pagamento\u00BB para concluir a compra.")};
+sb.onclick=()=>{if(cerrada)return;if(envio(pago)&&pago){cerrada=true;try{localStorage.removeItem(KEY)}catch(e){}d.querySelectorAll("input,select").forEach(e=>{e.disabled=true});sb.disabled=true;m.textContent=T3("Venta cerrada. Gracias por tu compra. Referencia: ","Sale closed. Thank you for your purchase. Reference: ","Venda encerrada. Obrigado pela compra. Refer\u00EAncia: ")+tx0.reference}};
 pb.onclick=async()=>{const v=id=>{const g=$(id);return g?g.value.trim():""};
 if([v("pdnom"),v("pdem"),v("pdtel"),v("pddir")].some(s=>!s)||!sc.value||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v("pdem"))||!cb.checked){m.textContent=x.pdReq;return}
 if(sc.value==="OTRA"){m.textContent=x.pdEnv+": "+x.pdCot;return}
 pb.disabled=true;m.textContent="...";
-try{const r=await fetch(PEDIDO_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({cantidad:+qs.value,zona:sc.value.split("|")[0]})});const d=await r.json();
-if(!d.ok){pb.disabled=false;m.textContent=d.error||x.pdReq;return}
-const w=new WidgetCheckout({currency:d.moneda,amountInCents:d.centavos,reference:d.referencia,publicKey:d.llave_publica,signature:{integrity:d.firma}});
-w.open(res=>{pb.disabled=false;const tx=res&&res.transaction;
-if(tx&&tx.status==="APPROVED"){pago="PAGO WOMPI APROBADO. Referencia: "+d.referencia;m.textContent=({es:"Pago aprobado. Ahora toca \u00ABEnviar pedido por WhatsApp\u00BB para que despachemos tu libro.",en:"Payment approved. Now tap \u00ABSend order via WhatsApp\u00BB so we can ship your book.",pt:"Pagamento aprovado. Agora toque em \u00ABEnviar pedido por WhatsApp\u00BB para despacharmos o seu livro."})[L]}
-else{m.textContent="Wompi: "+(tx?tx.status:"-")}})}
-catch(e){pb.disabled=false;m.textContent="Error: "+e.message}};}
+try{const r=await fetch(PEDIDO_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({cantidad:+qs.value,zona:sc.value.split("|")[0]})});const rs=await r.json();
+if(!rs.ok){pb.disabled=false;m.textContent=rs.error||x.pdReq;return}
+const w=new WidgetCheckout({currency:rs.moneda,amountInCents:rs.centavos,reference:rs.referencia,publicKey:rs.llave_publica,signature:{integrity:rs.firma}});
+w.open(res=>{pb.disabled=false;const tr=res&&res.transaction;
+if(tr&&tr.status==="APPROVED"){const base=rs.llave_publica.indexOf("pub_test")===0?"https://sandbox.wompi.co/v1/transactions/":"https://production.wompi.co/v1/transactions/";
+tx0={reference:rs.referencia};
+pago=["COMPROBANTE DE PAGO WOMPI","Estado: "+tr.status,"ID de transacci\u00F3n: "+tr.id,"Referencia: "+rs.referencia,"Monto: "+cop(rs.monto_cop),tr.paymentMethodType?"Medio de pago: "+tr.paymentMethodType:"","Verificar: "+base+tr.id].filter(Boolean).join("\n");
+aprobado();guardar()}
+else{m.textContent="Wompi: "+(tr?tr.status:"-")}})}
+catch(e){pb.disabled=false;m.textContent="Error: "+e.message}};
+try{const o=JSON.parse(localStorage.getItem(KEY)||"null");if(o){ids.forEach(i=>{if(o.f&&o.f[i])$(i).value=o.f[i]});if(o.city)sc.value=o.city;if(o.qty)qs.value=o.qty;calc();if(o.pago&&o.tx){pago=o.pago;tx0=o.tx;aprobado()}}}catch(e){}
+d.oninput=guardar;d.onchange=guardar;}
 /*PL-PEDIDO-HELENA-20261119*/
 function showTC(){const x=t(),d=$("dlg");
 d.innerHTML=`<h3>${x.tct}</h3><p class="mut">${x.tc0}</p>
