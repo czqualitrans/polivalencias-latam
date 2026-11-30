@@ -225,15 +225,15 @@ pb.disabled=true;m.textContent="...";
 try{const r=await fetch(PEDIDO_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({cantidad:+qs.value,zona:sc.value.split("|")[0]})});const rs=await r.json();
 if(!rs.ok){pb.disabled=false;m.textContent=rs.error||x.pdReq;return}
 const w=new WidgetCheckout({currency:rs.moneda,amountInCents:rs.centavos,reference:rs.referencia,publicKey:rs.llave_publica,signature:{integrity:rs.firma}});
-w.open(res=>{pb.disabled=false;const tr=res&&res.transaction;
+guardar();d.close();w.open(res=>{const tr=res&&res.transaction;
 if(tr&&tr.status==="APPROVED"){const base=rs.llave_publica.indexOf("pub_test")===0?"https://sandbox.wompi.co/v1/transactions/":"https://production.wompi.co/v1/transactions/";
 tx0={reference:rs.referencia};
 pago=["COMPROBANTE DE PAGO WOMPI","Estado: "+tr.status,"ID de transacci\u00F3n: "+tr.id,"Referencia: "+rs.referencia,"Monto: "+cop(rs.monto_cop),tr.paymentMethodType?"Medio de pago: "+tr.paymentMethodType:"","Verificar: "+base+tr.id].filter(Boolean).join("\n");
-aprobado();guardar()}
-else{m.textContent="Wompi: "+(tr?tr.status:"-")}})}
-catch(e){pb.disabled=false;m.textContent="Error: "+e.message}};
+aprobado();guardar();showPedido()}
+else{window._plmsg="Wompi: "+(tr?tr.status:"-");showPedido()}})}
+catch(e){pb.disabled=false;m.textContent="Error: "+e.message;if(!d.open){window._plmsg=m.textContent;showPedido()}}};
 try{const o=JSON.parse(localStorage.getItem(KEY)||"null");if(o){ids.forEach(i=>{if(o.f&&o.f[i])$(i).value=o.f[i]});if(o.city)sc.value=o.city;if(o.qty)qs.value=o.qty;calc();if(o.pago&&o.tx){pago=o.pago;tx0=o.tx;aprobado()}}}catch(e){}
-d.oninput=guardar;d.onchange=guardar;}
+if(window._plmsg){m.textContent=window._plmsg;window._plmsg=""}d.oninput=guardar;d.onchange=guardar;}
 /*PL-PEDIDO-HELENA-20261119*/
 function showTC(){const x=t(),d=$("dlg");
 d.innerHTML=`<h3>${x.tct}</h3><p class="mut">${x.tc0}</p>
