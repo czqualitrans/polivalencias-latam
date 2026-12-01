@@ -198,7 +198,7 @@ tl.textContent=x.pdTot+": "+cop(sub+env)};
 sc.onchange=calc;qs.onchange=calc;calc();
 const cb=mk("input",{id:"pdok",type:"checkbox"}),cn2=mk("label",{class:"tc-item"});cn2.appendChild(cb);cn2.appendChild(document.createTextNode(" "+x.pdCons));
 const m=mk("p",{class:"mut"});
-const row=mk("div",{class:"row"}),sb=mk("button",{},x.pdSend),pb=mk("button",{},({es:"Pagar con Wompi",en:"Pay with Wompi",pt:"Pagar com Wompi"})[L]||"Pagar con Wompi"),cx=mk("button",{class:"alt","data-close":""},x.close);row.appendChild(pb);row.appendChild(sb);row.appendChild(cx);
+const row=mk("div",{class:"row"}),sb=mk("button",{},x.pdSend),pb=mk("button",{},({es:"Pagar con Wompi",en:"Pay with Wompi",pt:"Pagar com Wompi"})[L]||"Pagar con Wompi"),cx=mk("button",{class:"alt","data-close":""},x.close);sb.style.display="none";row.appendChild(pb);row.appendChild(sb);row.appendChild(cx);
 [h,note,nom,em,tel,cl,dir,ql,pl,el,tl,cn2,m,row].forEach(e=>d.appendChild(e));d.showModal();
 /*PL-ENVIOS-ZONA-20261119*/
 const envio=(extra)=>{const v=id=>{const g=$(id);return g?g.value.trim():""};
@@ -211,13 +211,31 @@ x.pdLib+": "+cop(sub),
 ot?x.pdEnv+": "+x.pdCot:x.pdEnv+" ("+zp+" - "+city+"): "+cop(env),
 "TOTAL A PAGAR: "+cop(tot),extra?"":x.pdPay,"",
 "Comprador:","Nombre: "+v("pdnom"),"Correo: "+v("pdem"),"Teléfono: "+v("pdtel"),"Ciudad: "+(city||x.pdCot),"Dirección: "+v("pddir")].concat(extra?["",extra]:[]).join(sep);
-window.open("https://wa.me/573002502035?text="+encodeURIComponent(body),"_blank","noopener");m.textContent=extra?"Listo.":x.pdOk;return true};
+window._plbody=body;if(!window._plnowa)window.open("https://wa.me/573002502035?text="+encodeURIComponent(body),"_blank","noopener");m.textContent=extra?"Listo.":x.pdOk;return true};
 let pago="",tx0=null,cerrada=false;
 const KEY="pl_pedido",ids=["pdnom","pdem","pdtel","pddir"];
 const T3=(a,b,c)=>({es:a,en:b,pt:c})[L];
 const guardar=()=>{if(!$("pdnom")||cerrada)return;try{const o={f:{},city:sc.value,qty:qs.value,pago:pago,tx:tx0};ids.forEach(i=>{o.f[i]=$(i).value});localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}};
-const aprobado=()=>{pb.style.display="none";qs.disabled=true;sc.disabled=true;sb.textContent=T3("Confirmar pago","Confirm payment","Confirmar pagamento");m.textContent=T3("Pago aprobado. Revisa tus datos (puedes corregirlos) y toca \u00ABConfirmar pago\u00BB para cerrar tu compra.","Payment approved. Check your details (you can edit them) and tap \u00ABConfirm payment\u00BB to complete your purchase.","Pagamento aprovado. Revise seus dados (pode corrigi-los) e toque em \u00ABConfirmar pagamento\u00BB para concluir a compra.")};
-sb.onclick=()=>{if(cerrada)return;if(envio(pago)&&pago){cerrada=true;try{localStorage.removeItem(KEY)}catch(e){}d.querySelectorAll("input,select").forEach(e=>{e.disabled=true});sb.disabled=true;m.textContent=T3("Venta cerrada. Gracias por tu compra. Referencia: ","Sale closed. Thank you for your purchase. Reference: ","Venda encerrada. Obrigado pela compra. Refer\u00EAncia: ")+tx0.reference}};
+const aprobado=()=>{pb.style.display="none";sb.style.display="";qs.disabled=true;sc.disabled=true;sb.textContent=T3("Confirmar pago","Confirm payment","Confirmar pagamento");m.textContent=T3("Pago aprobado. Revisa tus datos (puedes corregirlos) y toca \u00ABConfirmar pago\u00BB para cerrar tu compra.","Payment approved. Check your details (you can edit them) and tap \u00ABConfirm payment\u00BB to complete your purchase.","Pagamento aprovado. Revise seus dados (pode corrigi-los) e toque em \u00ABConfirmar pagamento\u00BB para concluir a compra.")};
+/*PL-CONFIRM-20261201*/
+sb.onclick=()=>{if(cerrada)return;window._plnowa=true;const ok=envio(pago);window._plnowa=false;if(!ok||!pago)return;
+const body=window._plbody,ref=tx0.reference,mail=$("pdem").value.trim();
+d.textContent="";
+const pre=mk("pre",{style:"white-space:pre-wrap;font:inherit;font-size:.92em"},body),m2=mk("p",{class:"mut"}),r2=mk("div",{class:"row"}),
+bo=mk("button",{},T3("S\u00ED, todo correcto: confirmar","Yes, all correct: confirm","Sim, tudo certo: confirmar")),bc=mk("button",{class:"alt"},T3("Corregir","Edit","Corrigir"));
+r2.appendChild(bo);r2.appendChild(bc);
+[mk("h3",{},T3("Revisa tu pedido","Review your order","Revise seu pedido")),mk("p",{class:"mut"},T3("\u00BFSon correctos los datos? Si no, toca Corregir.","Is everything correct? If not, tap Edit.","Os dados est\u00E3o corretos? Se n\u00E3o, toque em Corrigir.")),pre,m2,r2].forEach(e=>d.appendChild(e));
+bc.onclick=()=>{showPedido()};
+bo.onclick=async()=>{bo.disabled=true;bc.disabled=true;m2.textContent="...";let sent=false;
+try{const r=await fetch("https://formsubmit.co/ajax/czqualitrans@gmail.com",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({_subject:"Pedido Helena "+ref,_replyto:mail,_cc:mail,_captcha:"false",referencia:ref,pedido:body})});const j=await r.json();sent=(j.success===true||j.success==="true")}catch(e){}
+cerrada=true;try{localStorage.removeItem(KEY)}catch(e){}
+d.textContent="";
+const pre2=mk("pre",{style:"white-space:pre-wrap;font:inherit;font-size:.92em"},body),wa=mk("button",{},T3("Enviar por WhatsApp","Send via WhatsApp","Enviar pelo WhatsApp")),cl2=mk("button",{class:"alt"},x.close),r3=mk("div",{class:"row"});
+r3.appendChild(wa);r3.appendChild(cl2);
+wa.onclick=()=>{window.open("https://wa.me/573002502035?text="+encodeURIComponent(body),"_blank","noopener")};
+cl2.onclick=()=>{d.close()};
+[mk("h3",{},T3("Compra confirmada. \u00A1Gracias!","Purchase confirmed. Thank you!","Compra confirmada. Obrigado!")),mk("p",{class:"price"},T3("Referencia: ","Reference: ","Refer\u00EAncia: ")+ref),
+mk("p",{class:"mut"},sent?T3("Te enviamos copia a tu correo y a Polivalencias Latam.","A copy was sent to your email and to Polivalencias Latam.","Enviamos uma c\u00F3pia ao seu e-mail e \u00E0 Polivalencias Latam."):T3("No se pudo enviar el correo autom\u00E1tico. Toca \u00ABEnviar por WhatsApp\u00BB para dejar constancia.","Automatic email failed. Tap \u00ABSend via WhatsApp\u00BB to record your order.","O e-mail autom\u00E1tico falhou. Toque em \u00ABEnviar pelo WhatsApp\u00BB.")),pre2,r3].forEach(e=>d.appendChild(e))}};
 pb.onclick=async()=>{const v=id=>{const g=$(id);return g?g.value.trim():""};
 if([v("pdnom"),v("pdem"),v("pdtel"),v("pddir")].some(s=>!s)||!sc.value||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v("pdem"))||!cb.checked){m.textContent=x.pdReq;return}
 if(sc.value==="OTRA"){m.textContent=x.pdEnv+": "+x.pdCot;return}
